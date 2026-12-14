@@ -58,23 +58,31 @@ else
     rojo "No hay interop con Windows: las capturas PNG se tomaran a mano (Win+Shift+S)."
 fi
 
-capturar() {  # $1 = parte del titulo de la ventana, $2 = nombre del archivo sin .png
+capturar() {  # $1 = nombre del archivo sin .png; resto = -Title/-Class/-Maximize
+    local nombre="$1"; shift
     if [ -z "$WIN_OUT" ]; then
-        rojo "Toma ahora la captura '$2' con Win+Shift+S (tienes 15 s)"; sleep 15; return
+        rojo "Toma ahora la captura '$nombre' con Win+Shift+S (tienes 15 s)"; sleep 15; return
     fi
+    rm -f "$WIN_OUT/$nombre.png"
     local salida
     salida=$(cd /mnt/c && powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PS1_W" \
-        -Title "$1" -Out "$(wslpath -w "$WIN_OUT")\\$2.png" 2>&1 | tr -d '\r')
-    if [ -f "$WIN_OUT/$2.png" ]; then
-        verde "Captura $2.png lista  ($salida)"
+        "$@" -Out "$(wslpath -w "$WIN_OUT")\\$nombre.png" 2>&1 | tr -d '\r')
+    if [ -f "$WIN_OUT/$nombre.png" ]; then
+        verde "Captura $nombre.png lista  ($salida)"
     else
-        rojo "Fallo la captura $2: $salida"
+        rojo "Fallo la captura $nombre: $salida"
     fi
 }
+
+MODO=completo
+[ "${1:-}" = "--arquitectura" ] && MODO=arquitectura
 
 # shellcheck disable=SC1091
 source /opt/ros/lyrical/setup.bash
 limpiar
+# Archivos de memoria compartida de Fast DDS que quedan de ejecuciones
+# anteriores (en WSL producen el aviso "RTPS_TRANSPORT_SHM Error").
+rm -f /dev/shm/fastrtps_* /dev/shm/sem.fastrtps_* 2>/dev/null
 rm -rf "$DEMO_DIR"; mkdir -p "$DEMO_DIR"
 
 azul "Compilando my_turtle_controller"
@@ -99,6 +107,7 @@ sleep 2
 
 azul "Iniciando move_turtle en modo demostracion"
 setsid ros2 run my_turtle_controller move_turtle --ros-args -p demo:=true -p demo_dir:="$DEMO_DIR" \
+    -p demo_mode:="$MODO" \
     < /dev/null > "$DEMO_DIR/move_turtle.log" 2>&1 &
 MT_PID=$!
 PIDS+=($MT_PID)
@@ -126,7 +135,7 @@ for _ in $(seq 1 1800); do          # maximo ~15 min
                     echo '$ ros2 service list | grep -E "spawn|clear|reset|kill|turtle"'
                     ros2 service list | grep -E 'spawn|clear|reset|kill|turtle'
                     sleep 1
-                    capturar "$TITULO_TERMINAL" 09_comandos_terminal
+                    capturar 09_comandos_terminal -Class CASCADIA_HOSTING_WINDOW_CLASS
                     tail -n 0 -f "$DEMO_DIR/move_turtle.log" | grep --line-buffered -E 'DEMO|CHECKPOINT|ERROR' &
                     TAIL_PID=$!
                     ;;
@@ -137,19 +146,19 @@ for _ in $(seq 1 1800); do          # maximo ~15 min
                     PIDS+=($RQT_PID)
                     sleep 6
                     printf '\n\033[1;33m    En rqt_graph: elige "Nodes/Topics" (menu de arriba a la izquierda),\n'
-                    printf '    pulsa el boton de refrescar y luego presiona ENTER aqui (o espera 60 s).\033[0m\n'
-                    for _ in $(seq 1 120); do
+                    printf '    pulsa el boton de refrescar y luego presiona ENTER aqui (o espera 3 min).\033[0m\n'
+                    for _ in $(seq 1 360); do
                         [ -n "$WIN_OUT" ] && [ -f "$WIN_OUT/continuar" ] && { rm -f "$WIN_OUT/continuar"; break; }
                         read -r -t 0.5 _ < /dev/tty && break
                     done
-                    capturar "rqt" 08_rqt_graph
+                    capturar 08_rqt_graph -Title rqt_graph -Maximize
                     kill -- -"$RQT_PID" 2>/dev/null || kill "$RQT_PID" 2>/dev/null
                     ;;
                 fin)
                     FIN=1
                     ;;
                 *)
-                    capturar "TurtleSim" "$CP"
+                    capturar "$CP" -Title TurtleSim
                     ;;
             esac
             touch "$DEMO_DIR/ack"

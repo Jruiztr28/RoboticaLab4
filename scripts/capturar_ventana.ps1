@@ -1,12 +1,15 @@
 # =============================================================================
 # capturar_ventana.ps1 - Laboratorio 04
 # Trae al frente la primera ventana visible cuyo titulo contenga -Title y
-# guarda una captura PNG de esa ventana en -Out. Si no la encuentra, captura
-# la pantalla completa. Lo llama scripts/lab4_completo.sh desde WSL.
+# guarda una captura PNG de esa ventana en -Out (tambien se puede buscar por
+# clase con -Class). Si no la encuentra NO captura nada (para no guardar por
+# error otras ventanas del escritorio). Lo llama scripts/lab4_completo.sh.
 # =============================================================================
 param(
-    [Parameter(Mandatory = $true)][string]$Title,
-    [Parameter(Mandatory = $true)][string]$Out
+    [string]$Title = '',
+    [string]$Class = '',
+    [Parameter(Mandatory = $true)][string]$Out,
+    [switch]$Maximize
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -19,6 +22,7 @@ public static class Lab4Win {
     public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr lParam);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder sb, int max);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr hWnd, StringBuilder sb, int max);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int cmd);
@@ -30,14 +34,18 @@ public static class Lab4Win {
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr hWnd, int attr, out RECT r, int size);
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
 
-    public static IntPtr Find(string pattern) {
+    public static IntPtr Find(string pattern, string cls) {
         IntPtr found = IntPtr.Zero;
         EnumWindows(delegate (IntPtr h, IntPtr l) {
             if (!IsWindowVisible(h)) return true;
             StringBuilder sb = new StringBuilder(512);
             GetWindowText(h, sb, 512);
             string t = sb.ToString();
-            if (t.Length > 0 && t.IndexOf(pattern, StringComparison.OrdinalIgnoreCase) >= 0) {
+            StringBuilder cb = new StringBuilder(256);
+            GetClassName(h, cb, 256);
+            bool okTitle = pattern.Length == 0 || (t.Length > 0 && t.IndexOf(pattern, StringComparison.OrdinalIgnoreCase) >= 0);
+            bool okClass = cls.Length == 0 || cb.ToString() == cls;
+            if (okTitle && okClass) {
                 found = h;
                 return false;
             }
@@ -57,14 +65,15 @@ public static class Lab4Win {
 "@
 
 [void][Lab4Win]::SetProcessDPIAware()
-$h = [Lab4Win]::Find($Title)
+if ($Title -eq '' -and $Class -eq '') { throw 'Indique -Title o -Class' }
+$h = [Lab4Win]::Find($Title, $Class)
 
 if ($h -eq [IntPtr]::Zero) {
-    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $x = $b.X; $y = $b.Y; $w = $b.Width; $hh = $b.Height
-    $modo = "PANTALLA COMPLETA (no se encontro una ventana con '$Title')"
+    Write-Output "NO_ENCONTRADA: no hay ventana con titulo '$Title' / clase '$Class'"
+    exit 2
 } else {
     if ([Lab4Win]::IsIconic($h)) { [void][Lab4Win]::ShowWindow($h, 9) }
+    if ($Maximize) { [void][Lab4Win]::ShowWindow($h, 3); Start-Sleep -Milliseconds 1500 }
     # Pulsar y soltar ALT permite que SetForegroundWindow funcione desde un script.
     [Lab4Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
     [Lab4Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
@@ -73,7 +82,7 @@ if ($h -eq [IntPtr]::Zero) {
     Start-Sleep -Milliseconds 700
     $r = [Lab4Win]::Bounds($h)
     $x = $r.Left; $y = $r.Top; $w = $r.Right - $r.Left; $hh = $r.Bottom - $r.Top
-    $modo = "ventana '$Title'"
+    $modo = "ventana '$Title$Class'"
 }
 
 if ($w -le 0 -or $hh -le 0) { throw "Tamano de captura invalido ($w x $hh)" }

@@ -262,6 +262,16 @@ DEMO_SEQUENCE = [
     ('checkpoint', 'fin'),
 ]
 
+# Secuencia corta: solo arquitectura (salidas de consola y rqt_graph).
+DEMO_ARQUITECTURA = [
+    ('log', 'DEMO arquitectura: turtle1 en modo automatico'),
+    ('wait', 4.0), ('key', 'a'), ('wait', 3.0),
+    ('checkpoint', 'consola'),
+    ('checkpoint', 'rqt'),
+    ('key', 'q'), ('wait', 1.0),
+    ('checkpoint', 'fin'),
+]
+
 
 class DemoRunner:
     """
@@ -381,6 +391,7 @@ class TurtleController(Node):
         rate = self.declare_parameter('control_rate', 50.0).value
         demo = self.declare_parameter('demo', False).value
         demo_dir = self.declare_parameter('demo_dir', '/tmp/lab4_demo').value
+        demo_mode = self.declare_parameter('demo_mode', 'completo').value
 
         # ---------------- Comunicacion ROS 2 --------------------------------
         self.cmd_pub = self.create_publisher(Twist, '/turtle1/cmd_vel', 10)
@@ -434,7 +445,8 @@ class TurtleController(Node):
         }
 
         self.keyboard = KeyboardReader()
-        self.demo = DemoRunner(self, DEMO_SEQUENCE, demo_dir) if demo else None
+        seq = DEMO_ARQUITECTURA if demo_mode == 'arquitectura' else DEMO_SEQUENCE
+        self.demo = DemoRunner(self, seq, demo_dir) if demo else None
         if self.demo is not None:
             self.get_logger().info('MODO DEMOSTRACION: se ejecutaran todas las funciones '
                                    'automaticamente (mismas teclas, sin teclado).')

@@ -38,7 +38,7 @@ run() {
     local name="$1"; shift
     local file="$OUT/$name.txt"
     echo "\$ $*" > "$file"
-    "$@" >> "$file" 2>&1
+    "$@" 2>&1 | sed 's/\x1b\[[0-9;]*m//g' >> "$file"
     echo "  -> evidencias/consola/$name.txt"
 }
 
@@ -49,7 +49,7 @@ run 02b_topic_list_t    ros2 topic list -t
 # topic echo es continuo: se toman ~2 s y se recortan las primeras 36 lineas
 {
     echo "\$ ros2 topic echo /turtle1/pose"
-    timeout 2 ros2 topic echo /turtle1/pose 2>&1 | head -n 36
+    timeout 2 ros2 topic echo /turtle1/pose 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | head -n 36
     echo "... (salida recortada, el topico publica ~62 mensajes por segundo)"
 } > "$OUT/03_topic_echo_pose.txt"
 echo "  -> evidencias/consola/03_topic_echo_pose.txt"
