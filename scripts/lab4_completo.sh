@@ -189,7 +189,7 @@ limpiar
 
 # ---------------------------------------------------------------------------
 azul "Guardando evidencias en Windows"
-# Las evidencias se suben al repo desde Windows (Claude las sube). Aqui se deja
+# Las evidencias se suben al repo desde Windows. Aqui se deja
 # el clon de WSL limpio para que un "git pull" posterior no tenga conflictos.
 if [ -n "$WIN_OUT" ]; then
     cp "$EVID_DIR"/consola/*.txt "$WIN_OUT/consola/" 2>/dev/null
@@ -204,7 +204,7 @@ else
 fi
 
 if [ "$FIN" = 1 ]; then
-    printf '\n\033[1;32mLAB 4 COMPLETO.\033[0m Avisale a Claude para revisar y subir las evidencias.\n'
+    printf '\n\033[1;32mLAB 4 COMPLETO.\033[0m Revisa las evidencias en la carpeta de Windows y subelas al repo.\n'
 else
-    printf '\n\033[1;31mLa demostracion no termino completa.\033[0m Mandale a Claude lo que salio arriba.\n'
+    printf '\n\033[1;31mLa demostracion no termino completa.\033[0m Revisa los mensajes de arriba.\n'
 fi

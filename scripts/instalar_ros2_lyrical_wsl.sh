@@ -15,7 +15,7 @@ set -e
 paso() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 ok()   { printf '\033[1;32m    OK: %s\033[0m\n' "$*"; }
 fallo(){ printf '\n\033[1;31mERROR: %s\033[0m\n' "$*"; exit 1; }
-on_err() { fallo "el paso anterior fallo (linea $1). Copia el mensaje de error y mandaselo a Claude."; }
+on_err() { fallo "el paso anterior fallo (linea $1). Copia el mensaje de error para revisarlo."; }
 trap 'on_err $LINENO' ERR
 
 APT="sudo DEBIAN_FRONTEND=noninteractive apt-get"
