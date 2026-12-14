@@ -22,6 +22,11 @@ Teclas
   h                 mostrar la ayuda
   Ctrl+C            salir de forma segura
 
+Modo demostracion (opcional, para grabar o capturar evidencias):
+  ros2 run my_turtle_controller move_turtle --ros-args -p demo:=true
+  recorre todas las funciones llamando a handle_key() con la misma
+  secuencia de teclas que usaria una persona (ver DEMO_SEQUENCE).
+
 Iniciales del equipo:
   Juan Diego Ruiz Trejo     -> J, D, R, T
   Carlos Guzman Sandoval    -> C, G, S
@@ -208,6 +213,135 @@ class Step:
 
 
 # ---------------------------------------------------------------------------
+# Modo demostracion (opcional): recorre todas las funciones sin teclado
+# ---------------------------------------------------------------------------
+# Cada evento es una tupla. Las teclas pasan por el MISMO metodo handle_key()
+# que usa el teclado real, asi que la demostracion ejecuta exactamente el
+# mismo codigo que una persona presionando las teclas.
+#   ('key', k)          pulsa la tecla k una vez
+#   ('hold', k, s)      mantiene la tecla k presionada s segundos (repite cada 0.1 s)
+#   ('wait', s)         espera s segundos
+#   ('idle',)           espera a que termine la rutina en curso
+#   ('checkpoint', n)   avisa al script de evidencias y espera su confirmacion
+#   ('log', texto)      imprime un mensaje
+DEMO_SEQUENCE = [
+    ('log', 'DEMO: inicio. turtle2 se acerca a turtle1.'),
+    ('wait', 4.0),
+    ('log', 'DEMO 1/7: control manual con flechas'),
+    ('hold', 'UP', 1.2), ('hold', 'LEFT', 0.6), ('hold', 'UP', 1.0),
+    ('hold', 'RIGHT', 1.4), ('hold', 'UP', 0.8), ('hold', 'DOWN', 0.6),
+    ('wait', 1.5),
+    ('checkpoint', '01_movimiento_manual'),
+    ('log', 'DEMO 2/7: tecla r y tecla s (cuadrado)'),
+    ('key', 'r'), ('idle',), ('key', 's'), ('idle',), ('wait', 0.5),
+    ('checkpoint', '02_cuadrado'),
+    ('log', 'DEMO 3/7: tecla r y tecla t (triangulo)'),
+    ('key', 'r'), ('idle',), ('key', 't'), ('idle',), ('wait', 0.5),
+    ('checkpoint', '03_triangulo'),
+    ('log', 'DEMO 4/7: tecla a (trayectoria automatica) durante 25 s'),
+    ('key', 'r'), ('idle',), ('key', 'a'), ('wait', 25.0),
+    ('checkpoint', '04_trayectoria_automatica'),
+    ('key', 'q'), ('wait', 1.0),
+    ('log', 'DEMO 5/7: tecla r y tecla p (lapiz apagado y encendido)'),
+    ('key', 'r'), ('idle',),
+    ('hold', 'UP', 0.8), ('key', 'p'), ('hold', 'LEFT', 0.7), ('hold', 'UP', 0.8),
+    ('key', 'p'), ('hold', 'LEFT', 0.7), ('hold', 'UP', 0.8), ('wait', 1.2),
+    ('checkpoint', '05_reinicio_lapiz'),
+    ('log', 'DEMO 6/7: tecla w y letras J D R T C G S'),
+    ('key', 'r'), ('idle',), ('key', 'w'), ('idle',),
+    ('key', 'J'), ('key', 'D'), ('key', 'R'), ('key', 'T'),
+    ('key', 'C'), ('key', 'G'), ('key', 'S'), ('idle',), ('wait', 1.0),
+    ('checkpoint', '06_letras'),
+    ('log', 'DEMO 7/7: lider-seguidor (turtle1 en modo automatico)'),
+    ('key', 'r'), ('idle',), ('key', 'a'), ('wait', 10.0),
+    ('checkpoint', '07_lider_seguidor'),
+    ('checkpoint', 'consola'),
+    ('checkpoint', 'rqt'),
+    ('key', 'q'), ('wait', 1.0),
+    ('log', 'DEMO: fin.'),
+    ('checkpoint', 'fin'),
+]
+
+
+class DemoRunner:
+    """
+    Ejecuta DEMO_SEQUENCE dentro del timer del nodo (sin bloquear).
+
+    En cada 'checkpoint' escribe su nombre en <demo_dir>/checkpoint y espera
+    a que el script scripts/lab4_completo.sh cree <demo_dir>/ack (despues de
+    tomar la captura). Si nadie confirma en 120 s, continua igual.
+    """
+
+    def __init__(self, node, events, signal_dir):
+        self.node = node
+        self.events = deque(events)
+        self.dir = signal_dir
+        os.makedirs(self.dir, exist_ok=True)
+        for name in ('checkpoint', 'ack'):
+            try:
+                os.remove(os.path.join(self.dir, name))
+            except FileNotFoundError:
+                pass
+        self.current = None
+        self.t0 = 0.0
+        self.started = False
+        self.next_repeat = 0.0
+        self.finished = False
+
+    def _signal(self, name):
+        try:
+            os.remove(os.path.join(self.dir, 'ack'))
+        except FileNotFoundError:
+            pass
+        tmp = os.path.join(self.dir, 'checkpoint.tmp')
+        with open(tmp, 'w') as f:
+            f.write(name + '\n')
+        os.replace(tmp, os.path.join(self.dir, 'checkpoint'))
+
+    def tick(self, t):
+        """Avanza la secuencia; nunca bloquea."""
+        for _ in range(50):
+            if self.current is None:
+                if not self.events:
+                    if not self.finished:
+                        self.finished = True
+                        self.node.get_logger().info('Demostracion terminada.')
+                    return
+                self.current = self.events.popleft()
+                self.t0 = t
+                self.started = False
+                self.next_repeat = t
+            ev = self.current
+            kind = ev[0]
+            if kind == 'key':
+                self.node.handle_key(ev[1])
+            elif kind == 'log':
+                self.node.get_logger().info(ev[1])
+            elif kind == 'wait':
+                if t - self.t0 < ev[1]:
+                    return
+            elif kind == 'hold':
+                if t - self.t0 < ev[2]:
+                    if t >= self.next_repeat:
+                        self.node.handle_key(ev[1])
+                        self.next_repeat = t + 0.1
+                    return
+            elif kind == 'idle':
+                if t - self.t0 < 0.3 or (not self.node.is_idle() and t - self.t0 < 180.0):
+                    return
+            elif kind == 'checkpoint':
+                if not self.started:
+                    self.started = True
+                    self._signal(ev[1])
+                    self.node.get_logger().info('CHECKPOINT %s (esperando captura)' % ev[1])
+                    return
+                ack = os.path.exists(os.path.join(self.dir, 'ack'))
+                if not ack and t - self.t0 < 120.0:
+                    return
+            self.current = None
+
+
+# ---------------------------------------------------------------------------
 # Nodo principal
 # ---------------------------------------------------------------------------
 class TurtleController(Node):
@@ -245,6 +379,8 @@ class TurtleController(Node):
         self.letter_spacing = self.declare_parameter('letter_spacing', 0.4).value
         self.wander_speed = self.declare_parameter('wander_speed', 2.0).value
         rate = self.declare_parameter('control_rate', 50.0).value
+        demo = self.declare_parameter('demo', False).value
+        demo_dir = self.declare_parameter('demo_dir', '/tmp/lab4_demo').value
 
         # ---------------- Comunicacion ROS 2 --------------------------------
         self.cmd_pub = self.create_publisher(Twist, '/turtle1/cmd_vel', 10)
@@ -298,7 +434,11 @@ class TurtleController(Node):
         }
 
         self.keyboard = KeyboardReader()
-        if not self.keyboard.enabled:
+        self.demo = DemoRunner(self, DEMO_SEQUENCE, demo_dir) if demo else None
+        if self.demo is not None:
+            self.get_logger().info('MODO DEMOSTRACION: se ejecutaran todas las funciones '
+                                   'automaticamente (mismas teclas, sin teclado).')
+        elif not self.keyboard.enabled:
             self.get_logger().warn(
                 'La entrada estandar no es una terminal: el teclado esta '
                 'deshabilitado. Ejecute el nodo con "ros2 run", no con launch.')
@@ -333,6 +473,8 @@ class TurtleController(Node):
             self.handle_key(key)
 
         t = self.now()
+        if self.demo is not None:
+            self.demo.tick(t)
         if self.manual_active:
             if t < self.manual_until:
                 self.publish_cmd(*self.manual_cmd)
@@ -353,6 +495,11 @@ class TurtleController(Node):
             self.key_actions[key]()
         elif key in self.letter_actions:
             self.letter_actions[key]()
+
+    def is_idle(self):
+        """True si no hay rutina, paso en curso ni control manual activo."""
+        return (self.job is None and self.current is None and not self.queue
+                and not self.manual_active)
 
     def print_help(self):
         """Muestra la tabla de teclas en la terminal."""

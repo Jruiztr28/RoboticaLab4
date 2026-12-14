@@ -83,6 +83,8 @@ open(readme, 'w', encoding='utf-8').write(text)
 print('README.md actualizado: %d bloques de consola insertados.' % count)
 PY
 
-echo
-echo "Listo. Falta la captura de rqt_graph: ejecute  rqt_graph  y guarde la"
-echo "imagen como evidencias/08_rqt_graph.png"
+if [ -z "${LAB4_AUTO:-}" ]; then
+    echo
+    echo "Listo. Falta la captura de rqt_graph: ejecute  rqt_graph  y guarde la"
+    echo "imagen como evidencias/08_rqt_graph.png"
+fi

@@ -16,6 +16,7 @@
 
 <p>
   <img alt="Ubuntu 26.04 LTS" src="https://img.shields.io/badge/Ubuntu-26.04%20LTS-E95420?logo=ubuntu&logoColor=white">
+  <img alt="WSL2" src="https://img.shields.io/badge/WSL2-Windows%2011-0078D4?logo=windows&logoColor=white">
   <img alt="ROS 2 Lyrical" src="https://img.shields.io/badge/ROS%202-Lyrical%20Luth-22314E?logo=ros&logoColor=white">
   <img alt="Python" src="https://img.shields.io/badge/Python-rclpy-3776AB?logo=python&logoColor=white">
   <img alt="Package" src="https://img.shields.io/badge/Package-turtlesim-2ea44f">
@@ -30,6 +31,7 @@
 - [1. Descripción general](#1-descripción-general)
 - [2. Estructura del repositorio](#2-estructura-del-repositorio)
 - [3. Compilación y ejecución](#3-compilación-y-ejecución)
+  - [3.1 Modo demostración](#31-modo-demostración)
 - [4. Control manual de la tortuga](#4-control-manual-de-la-tortuga)
 - [5. Funciones automáticas](#5-funciones-automáticas)
 - [6. Dibujo de letras personalizadas](#6-dibujo-de-letras-personalizadas)
@@ -85,7 +87,9 @@ RoboticaLab4/
 │       ├── move_turtle.py            <- nodo turtle_controller (teclado, figuras, letras)
 │       └── turtle_follower.py        <- nodo turtle_follower (turtle2 sigue a turtle1)
 ├── scripts/
-│   └── capturar_evidencias.sh        <- guarda las salidas de ros2 node/topic/service
+│   ├── lab4_completo.sh              <- ejecuta la demostración completa y toma todas las evidencias
+│   ├── capturar_evidencias.sh        <- guarda las salidas de ros2 node/topic/service
+│   └── capturar_ventana.ps1          <- captura PNG de una ventana (PowerShell, llamado desde WSL)
 └── evidencias/
     ├── consola/                      <- salidas de consola en texto
     └── *.png                         <- capturas de pantalla
@@ -114,6 +118,29 @@ ros2 run my_turtle_controller move_turtle
 ```
 
 `move_turtle` no se incluye en el launch porque necesita una terminal propia para leer el teclado.
+
+**Entorno usado.** El laboratorio se ejecutó en **Ubuntu 26.04 LTS sobre WSL2** (Windows 11) con ROS 2 Lyrical Luth instalado desde los paquetes oficiales, siguiendo la guía del curso. WSLg muestra las ventanas de `turtlesim` y `rqt_graph` como ventanas normales de Windows.
+
+### 3.1 Modo demostración
+
+Además del control por teclado, `move_turtle` tiene un parámetro opcional `demo`:
+
+```bash
+ros2 run my_turtle_controller move_turtle --ros-args -p demo:=true
+```
+
+En este modo, la clase `DemoRunner` recorre la lista `DEMO_SEQUENCE`: flechas, `r`, `s`, `t`, `a`, `q`, `p`, `w` y las letras `J D R T C G S`. Cada tecla de la secuencia se entrega al **mismo método `handle_key()`** que usa el teclado real, así que se ejecuta exactamente el mismo código que cuando una persona presiona las teclas. Las flechas "mantenidas" se simulan repitiendo la tecla cada 0.1 s, igual que la autorrepetición del teclado. La secuencia también corre dentro del timer de 50 Hz, sin bloquear el nodo.
+
+El script [`scripts/lab4_completo.sh`](scripts/lab4_completo.sh) usa este modo para producir las evidencias de forma reproducible:
+
+1. Compila el paquete y abre `turtlesim` + `turtle_follower`.
+2. Lanza la demostración.
+3. En cada *checkpoint* captura la ventana de `turtlesim` con PowerShell ([`capturar_ventana.ps1`](scripts/capturar_ventana.ps1)).
+4. Ejecuta los comandos de inspección y abre `rqt_graph`.
+
+```bash
+cd ~/ros2_ws/src/RoboticaLab4 && bash scripts/lab4_completo.sh
+```
 
 ---
 
@@ -403,7 +430,7 @@ flowchart TD
 
 ## 11. Evidencias de funcionamiento
 
-Todas las capturas se tomaron en Ubuntu 26.04 LTS con ROS 2 Lyrical Luth.
+Las capturas se tomaron en Ubuntu 26.04 LTS (WSL2) con ROS 2 Lyrical Luth, ejecutando `scripts/lab4_completo.sh` (modo demostración, sección 3.1). Las capturas de la ventana de `turtlesim` muestran a `turtle1` (líder) y a `turtle2` (seguidor, sin lápiz).
 
 | Evidencia | Captura |
 |---|---|
