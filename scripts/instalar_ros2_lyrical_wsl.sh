@@ -69,7 +69,7 @@ $APT -y upgrade
 # ---------------------------------------------------------------------------
 paso "5/8 Instalando ROS 2 Lyrical Desktop + herramientas (lo mas largo: 10-30 min)"
 $APT install -y ros-lyrical-desktop ros-dev-tools
-$APT install -y python3-rosdep python3-colcon-common-extensions python3-argcomplete
+$APT install -y python3-rosdep python3-colcon-common-extensions python3-argcomplete graphviz
 # turtlesim y rqt_graph vienen en desktop; se asegura por si acaso
 for p in ros-lyrical-turtlesim ros-lyrical-rqt-graph; do
     dpkg -s "$p" >/dev/null 2>&1 || $APT install -y "$p" || echo "    (aviso: no se pudo instalar $p)"

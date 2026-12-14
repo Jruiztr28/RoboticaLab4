@@ -119,5 +119,7 @@ Grabación en Windows: **Recortes** (Snipping Tool) → modo **Grabar** → sele
 | Las teclas no hacen nada | El foco está en la ventana de turtlesim. Dar clic en la terminal donde corre `move_turtle`. |
 | `R`, `T` o `S` hacen otra acción | Usar **Shift** para las letras. Si pasa al revés, el Bloq Mayús está encendido. |
 | `ros2 node list` vacío | `ros2 daemon stop && ros2 daemon start`. |
+| `rqt_graph` abre pero el grafo sale en blanco | Falta Graphviz (el programa `dot` que usa `pydot` para dibujar): `sudo apt install -y graphviz`. |
+| Avisos `RTPS_TRANSPORT_SHM Error ... open_and_lock_file failed` | Archivos de memoria compartida de Fast DDS de ejecuciones anteriores: `rm -f /dev/shm/fastrtps_* /dev/shm/sem.fastrtps_*` (el script de evidencias ya lo hace). |
 | La terminal no muestra lo que escribo | `move_turtle` se cerró de forma anormal: escribir `reset` y Enter. |
 | Una captura salió con otra ventana encima | Repetir `bash scripts/lab4_completo.sh` sin tocar el computador. |
