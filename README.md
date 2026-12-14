@@ -544,7 +544,20 @@ $ ros2 node info /turtle_follower
 
 ### 9.7 `rqt_graph`
 
-Muestra el grafo de computación: los nodos como óvalos y los tópicos como rectángulos, unidos por flechas de publicador a suscriptor. Se observa `/turtle_controller → /turtle1/cmd_vel → /turtlesim`, `/turtle_follower → /turtle2/cmd_vel → /turtlesim` y `/turtlesim → /turtle1/pose → /turtle_controller, /turtle_follower`. Los servicios no aparecen en `rqt_graph` porque esta herramienta solo dibuja la comunicación por tópicos.
+Muestra el grafo de computación en la vista *Nodes/Topics*: los nodos son óvalos, los tópicos son rectángulos y las flechas van del publicador al suscriptor. En la figura se ven los tres lazos de la aplicación:
+
+- `/turtle_controller → /turtle1/cmd_vel → /turtlesim`: el control por teclado y las rutinas automáticas mueven a `turtle1`.
+- `/turtlesim → /turtle1/pose → /turtle_controller` y `/turtle_follower`: los dos nodos usan la pose del líder como realimentación.
+- `/turtlesim → /turtle2/pose → /turtle_follower → /turtle2/cmd_vel → /turtlesim`: el lazo de seguimiento de `turtle2`.
+
+También aparecen tópicos que `turtlesim` crea por su cuenta:
+- `color_sensor`: el color del fondo bajo cada tortuga.
+- `rotate_absolute/_action/status` y `feedback`: tópicos internos de su acción de rotación, que no usamos.
+- `/parameter_events`: los eventos de parámetros de cada nodo.
+
+Los servicios no aparecen porque `rqt_graph` solo dibuja la comunicación por tópicos.
+
+> **Nota sobre la imagen.** En WSL2 la ventana de `rqt_graph` abre, pero su área de dibujo queda en blanco. Pasó incluso con Graphviz instalado, con la vista *Nodes/Topics (all)* y pulsando refrescar. Por eso el grafo se generó con [`scripts/grafo_rqt.py`](scripts/grafo_rqt.py). Ese script usa **el mismo generador que `rqt_graph`** (`rqt_graph.rosgraph2_impl.Graph` y `rqt_graph.dotcode.RosGraphDotcodeGenerator`) con los nodos del laboratorio corriendo, y luego lo dibuja con Graphviz (`dot`). El archivo fuente del grafo está en [`evidencias/08_rqt_graph.dot`](evidencias/08_rqt_graph.dot).
 
 <p align="center"><img src="evidencias/08_rqt_graph.png" alt="rqt_graph" width="85%"></p>
 
@@ -610,7 +623,7 @@ Las capturas se tomaron en Ubuntu 26.04 LTS (WSL2) con ROS 2 Lyrical Luth, ejecu
 | Reinicio (`r`) y lápiz (`p`) | <img src="evidencias/05_reinicio_lapiz.png" width="320"> |
 | Letras J D R T C G S | <img src="evidencias/06_letras.png" width="320"> |
 | Sistema líder-seguidor | <img src="evidencias/07_lider_seguidor.png" width="320"> |
-| `rqt_graph` | <img src="evidencias/08_rqt_graph.png" width="320"> |
+| Grafo de `rqt_graph` (sección 9.7) | <img src="evidencias/08_rqt_graph.png" width="320"> |
 | Terminal con los comandos de inspección | <img src="evidencias/09_comandos_terminal.png" width="320"> |
 
 ---
