@@ -120,7 +120,7 @@ FIN=0
 for _ in $(seq 1 1800); do          # maximo ~15 min
     if [ -f "$DEMO_DIR/checkpoint" ]; then
         read -r CP < "$DEMO_DIR/checkpoint"
-        if [ "$CP" != "$ULTIMO" ] && [ ! -f "$DEMO_DIR/ack" ]; then
+        if [ -n "$CP" ] && [ "$CP" != "$ULTIMO" ]; then
             ULTIMO="$CP"
             case "$CP" in
                 consola)
@@ -132,26 +132,29 @@ for _ in $(seq 1 1800); do          # maximo ~15 min
                     for f in 01_node_list 02_topic_list 04_topic_info; do
                         cat "$EVID_DIR/consola/$f.txt"; echo
                     done
-                    echo '$ ros2 service list | grep -E "spawn|clear|reset|kill|turtle"'
-                    ros2 service list | grep -E 'spawn|clear|reset|kill|turtle'
+                    echo '$ ros2 service list | grep -vE "parameter|type_description"'
+                    ros2 service list | grep -vE 'parameter|type_description'
                     sleep 1
-                    capturar 09_comandos_terminal -Class CASCADIA_HOSTING_WINDOW_CLASS
+                    capturar 09_comandos_terminal -Class CASCADIA_HOSTING_WINDOW_CLASS -Maximize
                     tail -n 0 -f "$DEMO_DIR/move_turtle.log" | grep --line-buffered -E 'DEMO|CHECKPOINT|ERROR' &
                     TAIL_PID=$!
                     ;;
                 rqt)
                     azul "Abriendo rqt_graph"
-                    setsid ros2 run rqt_graph rqt_graph > "$DEMO_DIR/rqt.log" 2>&1 &
+                    python3 -c "import pydot; print('pydot', pydot.__version__)" > "$DEMO_DIR/rqt.log" 2>&1
+                    command -v dot >> "$DEMO_DIR/rqt.log" 2>&1 || echo "FALTA graphviz (dot)" >> "$DEMO_DIR/rqt.log"
+                    setsid ros2 run rqt_graph rqt_graph >> "$DEMO_DIR/rqt.log" 2>&1 &
                     RQT_PID=$!
                     PIDS+=($RQT_PID)
                     sleep 6
                     printf '\n\033[1;33m    En rqt_graph: elige "Nodes/Topics" (menu de arriba a la izquierda),\n'
-                    printf '    pulsa el boton de refrescar y luego presiona ENTER aqui (o espera 3 min).\033[0m\n'
-                    for _ in $(seq 1 360); do
+                    printf '    pulsa el boton de refrescar y luego presiona ENTER aqui (o espera 2 min).\033[0m\n'
+                    for _ in $(seq 1 240); do
                         [ -n "$WIN_OUT" ] && [ -f "$WIN_OUT/continuar" ] && { rm -f "$WIN_OUT/continuar"; break; }
                         read -r -t 0.5 _ < /dev/tty && break
                     done
                     capturar 08_rqt_graph -Title rqt_graph -Maximize
+                    [ -n "$WIN_OUT" ] && cp "$DEMO_DIR/rqt.log" "$WIN_OUT/rqt.log" 2>/dev/null
                     kill -- -"$RQT_PID" 2>/dev/null || kill "$RQT_PID" 2>/dev/null
                     ;;
                 fin)
@@ -161,7 +164,7 @@ for _ in $(seq 1 1800); do          # maximo ~15 min
                     capturar "$CP" -Title TurtleSim
                     ;;
             esac
-            touch "$DEMO_DIR/ack"
+            echo "$CP" > "$DEMO_DIR/ack"
             [ "$FIN" = 1 ] && break
         fi
     fi

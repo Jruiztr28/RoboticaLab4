@@ -278,8 +278,9 @@ class DemoRunner:
     Ejecuta DEMO_SEQUENCE dentro del timer del nodo (sin bloquear).
 
     En cada 'checkpoint' escribe su nombre en <demo_dir>/checkpoint y espera
-    a que el script scripts/lab4_completo.sh cree <demo_dir>/ack (despues de
-    tomar la captura). Si nadie confirma en 120 s, continua igual.
+    a que el script scripts/lab4_completo.sh escriba ese mismo nombre en
+    <demo_dir>/ack (despues de tomar la captura). Si nadie confirma en 300 s,
+    continua igual.
     """
 
     def __init__(self, node, events, signal_dir):
@@ -307,6 +308,14 @@ class DemoRunner:
         with open(tmp, 'w') as f:
             f.write(name + '\n')
         os.replace(tmp, os.path.join(self.dir, 'checkpoint'))
+
+    def _acked(self, name):
+        """True si el script confirmo ESTE checkpoint (ack contiene su nombre)."""
+        try:
+            with open(os.path.join(self.dir, 'ack')) as f:
+                return f.read().strip() == name
+        except OSError:
+            return False
 
     def tick(self, t):
         """Avanza la secuencia; nunca bloquea."""
@@ -345,8 +354,7 @@ class DemoRunner:
                     self._signal(ev[1])
                     self.node.get_logger().info('CHECKPOINT %s (esperando captura)' % ev[1])
                     return
-                ack = os.path.exists(os.path.join(self.dir, 'ack'))
-                if not ack and t - self.t0 < 120.0:
+                if not self._acked(ev[1]) and t - self.t0 < 300.0:
                     return
             self.current = None
 
