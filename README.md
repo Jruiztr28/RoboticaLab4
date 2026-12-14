@@ -301,7 +301,10 @@ Lista los nodos activos en el grafo de ROS 2. Deben aparecer los tres nodos de l
 
 <!-- BEGIN 01_node_list -->
 ```text
-(se completa al ejecutar scripts/capturar_evidencias.sh)
+$ ros2 node list
+/turtle_controller
+/turtle_follower
+/turtlesim
 ```
 <!-- END 01_node_list -->
 
@@ -311,13 +314,29 @@ Muestra todos los tópicos existentes. Aparecen los tópicos de cada tortuga (`c
 
 <!-- BEGIN 02_topic_list -->
 ```text
-(se completa al ejecutar scripts/capturar_evidencias.sh)
+$ ros2 topic list
+/parameter_events
+/rosout
+/turtle1/cmd_vel
+/turtle1/color_sensor
+/turtle1/pose
+/turtle2/cmd_vel
+/turtle2/color_sensor
+/turtle2/pose
 ```
 <!-- END 02_topic_list -->
 
 <!-- BEGIN 02b_topic_list_t -->
 ```text
-(se completa al ejecutar scripts/capturar_evidencias.sh)
+$ ros2 topic list -t
+/parameter_events [rcl_interfaces/msg/ParameterEvent]
+/rosout [rcl_interfaces/msg/Log]
+/turtle1/cmd_vel [geometry_msgs/msg/Twist]
+/turtle1/color_sensor [turtlesim_msgs/msg/Color]
+/turtle1/pose [turtlesim_msgs/msg/Pose]
+/turtle2/cmd_vel [geometry_msgs/msg/Twist]
+/turtle2/color_sensor [turtlesim_msgs/msg/Color]
+/turtle2/pose [turtlesim_msgs/msg/Pose]
 ```
 <!-- END 02b_topic_list_t -->
 
@@ -327,7 +346,44 @@ Imprime en tiempo real los mensajes `turtlesim_msgs/msg/Pose` que publica el sim
 
 <!-- BEGIN 03_topic_echo_pose -->
 ```text
-(se completa al ejecutar scripts/capturar_evidencias.sh)
+$ ros2 topic echo /turtle1/pose
+x: 1.7243891954421997
+y: 8.25700569152832
+theta: -0.6430914402008057
+linear_velocity: 0.0
+angular_velocity: 1.3588308095932007
+---
+x: 1.7243891954421997
+y: 8.25700569152832
+theta: -0.6230894327163696
+linear_velocity: 0.0
+angular_velocity: 1.250124454498291
+---
+x: 1.7243891954421997
+y: 8.25700569152832
+theta: -0.6046875715255737
+linear_velocity: 0.0
+angular_velocity: 1.1501144170761108
+---
+x: 1.7243891954421997
+y: 8.25700569152832
+theta: -0.5862857699394226
+linear_velocity: 0.0
+angular_velocity: 1.1501144170761108
+---
+x: 1.7243891954421997
+y: 8.25700569152832
+theta: -0.5693560838699341
+linear_velocity: 0.0
+angular_velocity: 1.0581051111221313
+---
+x: 1.7243891954421997
+y: 8.25700569152832
+theta: -0.5552529096603394
+linear_velocity: 0.0
+angular_velocity: 0.8814476728439331
+---
+... (salida recortada, el topico publica ~62 mensajes por segundo)
 ```
 <!-- END 03_topic_echo_pose -->
 
@@ -337,13 +393,51 @@ Indica el tipo del tópico (`geometry_msgs/msg/Twist`) y cuántos publicadores y
 
 <!-- BEGIN 04_topic_info -->
 ```text
-(se completa al ejecutar scripts/capturar_evidencias.sh)
+$ ros2 topic info /turtle1/cmd_vel
+Type: geometry_msgs/msg/Twist
+Publisher count: 1
+Subscription count: 1
 ```
 <!-- END 04_topic_info -->
 
 <!-- BEGIN 04b_topic_info_v -->
 ```text
-(se completa al ejecutar scripts/capturar_evidencias.sh)
+$ ros2 topic info /turtle1/cmd_vel --verbose
+Type: geometry_msgs/msg/Twist
+
+Publisher count: 1
+
+Node name: turtle_controller
+Node namespace: /
+Topic type: geometry_msgs/msg/Twist
+Topic type hash: RIHS01_9c45bf16fe0983d80e3cfe750d6835843d265a9a6c46bd2e609fcddde6fb8d2a
+Endpoint type: PUBLISHER
+GID: 01.0f.92.17.a5.0e.9e.a5.00.00.00.00.00.00.13.03
+QoS profile:
+  Reliability: RELIABLE
+  History (Depth): KEEP_LAST (10)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+Subscription count: 1
+
+Node name: turtlesim
+Node namespace: /
+Topic type: geometry_msgs/msg/Twist
+Topic type hash: RIHS01_9c45bf16fe0983d80e3cfe750d6835843d265a9a6c46bd2e609fcddde6fb8d2a
+Endpoint type: SUBSCRIPTION
+GID: 01.0f.92.17.4d.0e.c4.b2.00.00.00.00.00.00.1c.04
+QoS profile:
+  Reliability: RELIABLE
+  History (Depth): KEEP_LAST (7)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
 ```
 <!-- END 04b_topic_info_v -->
 
@@ -353,7 +447,38 @@ Lista los servicios disponibles. Están los servicios globales del simulador (`/
 
 <!-- BEGIN 05_service_list -->
 ```text
-(se completa al ejecutar scripts/capturar_evidencias.sh)
+$ ros2 service list
+/clear
+/kill
+/reset
+/spawn
+/turtle1/set_pen
+/turtle1/teleport_absolute
+/turtle1/teleport_relative
+/turtle2/set_pen
+/turtle2/teleport_absolute
+/turtle2/teleport_relative
+/turtle_controller/describe_parameters
+/turtle_controller/get_parameter_types
+/turtle_controller/get_parameters
+/turtle_controller/get_type_description
+/turtle_controller/list_parameters
+/turtle_controller/set_parameters
+/turtle_controller/set_parameters_atomically
+/turtle_follower/describe_parameters
+/turtle_follower/get_parameter_types
+/turtle_follower/get_parameters
+/turtle_follower/get_type_description
+/turtle_follower/list_parameters
+/turtle_follower/set_parameters
+/turtle_follower/set_parameters_atomically
+/turtlesim/describe_parameters
+/turtlesim/get_parameter_types
+/turtlesim/get_parameters
+/turtlesim/get_type_description
+/turtlesim/list_parameters
+/turtlesim/set_parameters
+/turtlesim/set_parameters_atomically
 ```
 <!-- END 05_service_list -->
 
@@ -363,13 +488,57 @@ Resume, para cada nodo propio, sus suscriptores, publicadores, servidores y clie
 
 <!-- BEGIN 06_node_info_controller -->
 ```text
-(se completa al ejecutar scripts/capturar_evidencias.sh)
+$ ros2 node info /turtle_controller
+/turtle_controller
+  Subscribers:
+    /turtle1/pose: turtlesim_msgs/msg/Pose
+  Publishers:
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /rosout: rcl_interfaces/msg/Log
+    /turtle1/cmd_vel: geometry_msgs/msg/Twist
+  Service Servers:
+    /turtle_controller/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    /turtle_controller/get_parameter_types: rcl_interfaces/srv/GetParameterTypes
+    /turtle_controller/get_parameters: rcl_interfaces/srv/GetParameters
+    /turtle_controller/get_type_description: type_description_interfaces/srv/GetTypeDescription
+    /turtle_controller/list_parameters: rcl_interfaces/srv/ListParameters
+    /turtle_controller/set_parameters: rcl_interfaces/srv/SetParameters
+    /turtle_controller/set_parameters_atomically: rcl_interfaces/srv/SetParametersAtomically
+  Service Clients:
+    /clear: std_srvs/srv/Empty
+    /turtle1/set_pen: turtlesim_msgs/srv/SetPen
+    /turtle1/teleport_absolute: turtlesim_msgs/srv/TeleportAbsolute
+  Action Servers:
+
+  Action Clients:
 ```
 <!-- END 06_node_info_controller -->
 
 <!-- BEGIN 06b_node_info_follower -->
 ```text
-(se completa al ejecutar scripts/capturar_evidencias.sh)
+$ ros2 node info /turtle_follower
+/turtle_follower
+  Subscribers:
+    /turtle1/pose: turtlesim_msgs/msg/Pose
+    /turtle2/pose: turtlesim_msgs/msg/Pose
+  Publishers:
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /rosout: rcl_interfaces/msg/Log
+    /turtle2/cmd_vel: geometry_msgs/msg/Twist
+  Service Servers:
+    /turtle_follower/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    /turtle_follower/get_parameter_types: rcl_interfaces/srv/GetParameterTypes
+    /turtle_follower/get_parameters: rcl_interfaces/srv/GetParameters
+    /turtle_follower/get_type_description: type_description_interfaces/srv/GetTypeDescription
+    /turtle_follower/list_parameters: rcl_interfaces/srv/ListParameters
+    /turtle_follower/set_parameters: rcl_interfaces/srv/SetParameters
+    /turtle_follower/set_parameters_atomically: rcl_interfaces/srv/SetParametersAtomically
+  Service Clients:
+    /spawn: turtlesim_msgs/srv/Spawn
+    /turtle2/set_pen: turtlesim_msgs/srv/SetPen
+  Action Servers:
+
+  Action Clients:
 ```
 <!-- END 06b_node_info_follower -->
 
