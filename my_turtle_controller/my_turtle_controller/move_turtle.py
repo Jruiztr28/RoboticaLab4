@@ -1054,8 +1054,10 @@ def main(args=None):
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
-    except Exception as exc:  # noqa: BLE001 - incluye ExternalShutdownException
-        if type(exc).__name__ != 'ExternalShutdownException':
+    except Exception:  # noqa: BLE001 - ExternalShutdownException, RCLError al cerrar
+        # Al recibir SIGINT/SIGTERM rclpy invalida el contexto y spin() puede
+        # lanzar ExternalShutdownException o RCLError: es un cierre normal.
+        if rclpy.ok():
             raise
     finally:
         # Finalizacion segura: detener la tortuga y devolver la terminal.

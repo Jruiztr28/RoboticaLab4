@@ -82,7 +82,8 @@ source /opt/ros/lyrical/setup.bash
 limpiar
 # Archivos de memoria compartida de Fast DDS que quedan de ejecuciones
 # anteriores (en WSL producen el aviso "RTPS_TRANSPORT_SHM Error").
-rm -f /dev/shm/fastrtps_* /dev/shm/sem.fastrtps_* 2>/dev/null
+pkill -9 -f rqt_gui 2>/dev/null
+rm -f /dev/shm/fastrtps_* /dev/shm/sem.fastrtps_* /dev/shm/fastdds_* /dev/shm/sem.fastdds_* 2>/dev/null
 rm -rf "$DEMO_DIR"; mkdir -p "$DEMO_DIR"
 
 azul "Compilando my_turtle_controller"
@@ -140,6 +141,12 @@ for _ in $(seq 1 1800); do          # maximo ~15 min
                     TAIL_PID=$!
                     ;;
                 rqt)
+                    azul "Generando el grafo con el generador de rqt_graph (respaldo)"
+                    python3 "$REPO_DIR/scripts/grafo_rqt.py" "$DEMO_DIR/08_rqt_graph_dot" 2>&1 | sed 's/^/    /'
+                    if [ -n "$WIN_OUT" ] && [ -f "$DEMO_DIR/08_rqt_graph_dot.png" ]; then
+                        cp "$DEMO_DIR/08_rqt_graph_dot.png" "$DEMO_DIR/08_rqt_graph_dot.dot" "$WIN_OUT/"
+                        verde "Grafo 08_rqt_graph_dot.png listo"
+                    fi
                     azul "Abriendo rqt_graph"
                     python3 -c "import pydot; print('pydot', pydot.__version__)" > "$DEMO_DIR/rqt.log" 2>&1
                     command -v dot >> "$DEMO_DIR/rqt.log" 2>&1 || echo "FALTA graphviz (dot)" >> "$DEMO_DIR/rqt.log"
