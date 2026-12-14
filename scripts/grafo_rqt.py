@@ -13,6 +13,7 @@ los nodos del laboratorio corriendo:
     python3 scripts/grafo_rqt.py evidencias/08_rqt_graph
 """
 
+import inspect
 import subprocess
 import sys
 import time
@@ -35,14 +36,19 @@ def main():
 
     graph = Graph(node)
     graph.update()
-    nodes = sorted(n for n in graph.nn_nodes if 'lab4_grafo_rqt' not in str(n))
+    nodes = sorted(n for n in graph.nn_nodes
+                   if 'lab4_grafo_rqt' not in str(n) and '_ros2cli' not in str(n))
     print('Nodos encontrados:', nodes)
 
     modo = getattr(rqt_dotcode, 'NODE_TOPIC_ALL_GRAPH', rqt_dotcode.NODE_TOPIC_GRAPH)
-    generator = rqt_dotcode.RosGraphDotcodeGenerator()
-    dot = generator.generate_dotcode(
+    # La firma cambia entre versiones de rqt_graph: en Lyrical recibe el nodo.
+    try:
+        generator = rqt_dotcode.RosGraphDotcodeGenerator(node)
+    except TypeError:
+        generator = rqt_dotcode.RosGraphDotcodeGenerator()
+    kwargs = dict(
         rosgraphinst=graph,
-        ns_filter='-/lab4_grafo_rqt',
+        ns_filter='-/lab4_grafo_rqt.*,-/_ros2cli.*',
         topic_filter='/',
         graph_mode=modo,
         dotcode_factory=PydotFactory(),
@@ -54,6 +60,8 @@ def main():
         rankdir='LR',
         quiet=True,             # oculta /rosout y similares (como "Debug")
         hide_parameter_events=True)
+    aceptados = inspect.signature(generator.generate_dotcode).parameters
+    dot = generator.generate_dotcode(**{k: v for k, v in kwargs.items() if k in aceptados})
     with open(base + '.dot', 'w') as f:
         f.write(dot)
     subprocess.run(['dot', '-Tpng', '-Gdpi=150', base + '.dot', '-o', base + '.png'],
