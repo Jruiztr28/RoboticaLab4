@@ -630,7 +630,7 @@ Las capturas se tomaron en Ubuntu 26.04 LTS (WSL2) con ROS 2 Lyrical Luth, ejecu
 
 ## 12. Video explicativo
 
-Enlace al video (máximo 10 minutos): **[pendiente: pegar aquí el enlace]**
+Enlace al video (máximo 10 minutos): **[Video del Laboratorio 4 en Google Drive](https://drive.google.com/file/d/1uM5DMl1i1TfJ_xY4BDDmAcFp-9vMbu0O/view)**
 
 Estructura: introducción oficial de LabSIR, presentación del equipo y aportes, análisis y explicación del código, demostración de cada función, arquitectura ROS 2 (nodos, tópicos y servicios) y conclusiones.
 
